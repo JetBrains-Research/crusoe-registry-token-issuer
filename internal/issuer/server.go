@@ -123,7 +123,10 @@ func Serve() error {
 		api.POST("/token", func(ctx *gin.Context) {
 			token, err := client.CreateToken(ctx.Request.Context())
 			if ctx.Request.Context().Err() != nil {
-				return // timeout middleware already wrote the response
+				// timeout middleware _should have_ already written
+				// the response but write it anyway just to be sure
+				ctx.Status(http.StatusRequestTimeout)
+				return
 			}
 
 			body := gin.H{}
