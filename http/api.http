@@ -6,6 +6,10 @@ Accept: application/json
 GET {{ base }}/readyz
 Accept: application/json
 
+### Metrics
+GET {{ base }}/metrics
+Accept: application/openmetrics-text; version=1.0.0; charset=utf-8
+
 ### Request Token
 POST {{ base }}/token
 Accept: application/json

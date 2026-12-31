@@ -18,6 +18,7 @@ import (
 	"github.com/gin-contrib/slog"
 	"github.com/gin-contrib/timeout"
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"crusoe-registry-token-issuer/internal/config"
 	"crusoe-registry-token-issuer/internal/crusoe"
@@ -107,7 +108,7 @@ func Serve() error {
 
 	api := engine.Group(cfg.Issuer.Server.BasePath)
 	{
-		// TODO: Endpoint for metrics based on: https://gin-gonic.com/en/docs/server-config/metrics
+		api.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 		debug := api.Group("/debug", func(ctx *gin.Context) {
 			if !cfg.Issuer.Server.Debug {
