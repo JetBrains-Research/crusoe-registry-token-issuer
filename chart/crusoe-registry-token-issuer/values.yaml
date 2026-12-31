@@ -72,11 +72,29 @@ podDisruptionBudget:
   maxUnavailable: ~
   minAvailable: 1
 
+podMonitor:
+  create: false
+  interval: ""
+  jobLabel: "app.kubernetes.io/name"
+  labels: {}
+  metricRelabelings: []
+  relabelings: []
+  scrapeTimeout: ""
+
 serviceAccount:
   annotations: {}
   automountToken: false
   create: false
   name: ""
+
+serviceMonitor:
+  create: false
+  interval: ""
+  jobLabel: "app.kubernetes.io/name"
+  labels: {}
+  metricRelabelings: []
+  relabelings: []
+  scrapeTimeout: ""
 
 service:
   annotations: {}
