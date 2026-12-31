@@ -3,6 +3,8 @@ package issuer
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -25,4 +27,18 @@ func requestTimeout(ctx *gin.Context) {
 		http.StatusRequestTimeout,
 		gin.H{"error": "timeout"},
 	)
+}
+
+func httpMetricsMiddleware() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		start := time.Now()
+
+		ctx.Next()
+
+		duration := time.Since(start).Seconds()
+		status := strconv.Itoa(ctx.Writer.Status())
+
+		httpRequestsTotal.WithLabelValues(ctx.Request.Method, ctx.FullPath(), status).Inc()
+		httpRequestDuration.WithLabelValues(ctx.Request.Method, ctx.FullPath()).Observe(duration)
+	}
 }

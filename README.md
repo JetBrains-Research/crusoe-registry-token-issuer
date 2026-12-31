@@ -42,13 +42,14 @@ On startup, the issuer fetches the identity behind the access and secret key pai
 If that call fails, it exits immediately with status 1.
 Otherwise, it serves the following routes, relative to `CRUSOE_ISSUER_SERVER_BASE_PATH`:
 
-| Method | Path            | Description                                                                         |
-|--------|-----------------|-------------------------------------------------------------------------------------|
-| `POST` | `/token`        | Mints a new registry token and returns it with the username and registry host.      |
-| `GET`  | `/healthz`      | Liveness. Always `200` with `{"status":"up"}`.              |
-| `GET`  | `/readyz`       | Readiness. Checks the Crusoe API every 5 minutes, `503` after 2 failures in a row.  |
-| `GET`  | `/debug/var`    | `expvar` output. `404` unless debug mode is enabled.                                |
-| `GET`  | `/debug/pprof/*` | `pprof` profiles. `404` unless debug mode is enabled.                               |
+| Method | Path             | Description                                                                        |
+|--------|------------------|------------------------------------------------------------------------------------|
+| `POST` | `/token`         | Mints a new registry token and returns it with the username and registry host.     |
+| `GET`  | `/healthz`       | Liveness. Always `200` with `{"status":"up"}`.                                     |
+| `GET`  | `/readyz`        | Readiness. Checks the Crusoe API every 5 minutes, `503` after 2 failures in a row. |
+| `GET`  | `/metrics`       | Prometheus metrics, see [Metrics](#metrics).                                       |
+| `GET`  | `/debug/var`     | `expvar` output. `404` unless debug mode is enabled.                               |
+| `GET`  | `/debug/pprof/*` | `pprof` profiles. `404` unless debug mode is enabled.                              |
 
 A successful `POST /token` returns `200` with `Cache-Control: no-store`:
 
@@ -72,6 +73,18 @@ Each token gets the alias `<token-prefix><expiry>-<random>`,
 with the expiry in UTC as `YYYYMMDDhhmmss`, for example `ccr-token-20261124120000-<random>`,
 where `<token-prefix>` is the value of the `CRUSOE_ISSUER_TOKEN_PREFIX` environment variable.
 The prefix lets you easily identify tokens in the Crusoe console.
+
+### Metrics
+
+`/metrics` serves the default Go runtime and process metrics, plus:
+
+| Metric                          | Type      | Labels                     | Description                                                                |
+|---------------------------------|-----------|----------------------------|----------------------------------------------------------------------------|
+| `http_requests_total`           | Counter   | `method`, `path`, `status` | HTTP requests.                                                             |
+| `http_request_duration_seconds` | Histogram | `method`, `path`           | HTTP request duration.                                                     |
+
+`path` is the full route, for example `/api/v1/token`. It is empty for unknown routes.
+To count issued and failed tokens, filter `http_requests_total` by the `/token` path and group by `status`.
 
 ### Caveats
 

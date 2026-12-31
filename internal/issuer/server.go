@@ -61,6 +61,7 @@ func Serve() error {
 	}
 
 	engine := gin.New()
+	engine.Use(httpMetricsMiddleware())
 	engine.Use(
 		gin.CustomRecoveryWithWriter(io.Discard, recoverFromPanic),
 	)
