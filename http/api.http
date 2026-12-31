@@ -11,5 +11,5 @@ GET {{ base }}/metrics
 Accept: application/openmetrics-text; version=1.0.0; charset=utf-8
 
 ### Request Token
-POST {{ base }}/token
+POST {{ base }}/api/v1/token
 Accept: application/json

@@ -107,21 +107,28 @@ func Serve() error {
 		}),
 	)
 
-	api := engine.Group(cfg.Issuer.Server.BasePath)
+	engine.GET("/healthz", func(ctx *gin.Context) {
+		body := gin.H{"status": "up"}
+		ctx.JSON(http.StatusOK, body)
+	})
+
+	engine.GET("/readyz", gin.WrapH(health.NewHandler(checker)))
+	engine.GET("/metrics", gin.WrapH(promhttp.Handler()))
+
+	debug := engine.Group("/debug", func(ctx *gin.Context) {
+		if !cfg.Issuer.Server.Debug {
+			ctx.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+	})
 	{
-		api.GET("/metrics", gin.WrapH(promhttp.Handler()))
-
-		debug := api.Group("/debug", func(ctx *gin.Context) {
-			if !cfg.Issuer.Server.Debug {
-				ctx.AbortWithStatus(http.StatusNotFound)
-				return
-			}
-		})
-
 		debug.GET("/var", expvar.Handler())
 
 		pprof.Register(debug, "pprof")
+	}
 
+	api := engine.Group(cfg.Issuer.Server.BasePath)
+	{
 		api.POST("/token", func(ctx *gin.Context) {
 			token, err := client.CreateToken(ctx.Request.Context())
 			if ctx.Request.Context().Err() != nil {
@@ -151,21 +158,10 @@ func Serve() error {
 			ctx.Header("Cache-Control", "no-store")
 			ctx.JSON(http.StatusOK, body)
 		})
-
-		api.GET("/readyz", gin.WrapH(health.NewHandler(checker)))
-
-		api.GET("/healthz", func(ctx *gin.Context) {
-			body := gin.H{"status": "up"}
-			ctx.JSON(http.StatusOK, body)
-		})
-
-		api.GET("/", func(ctx *gin.Context) {
-			ctx.Redirect(http.StatusFound, api.BasePath()+"/healthz")
-		})
 	}
 
 	engine.GET("/", func(ctx *gin.Context) {
-		ctx.Redirect(http.StatusFound, api.BasePath())
+		ctx.Redirect(http.StatusFound, "/healthz")
 	})
 
 	engine.NoRoute(func(ctx *gin.Context) {

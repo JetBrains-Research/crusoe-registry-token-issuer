@@ -40,18 +40,19 @@ The issuer has no Kubernetes API access, and the registry username comes directl
 
 On startup, the issuer fetches the identity behind the access and secret key pair.
 If that call fails, it exits immediately with status 1.
-Otherwise, it serves the following routes, relative to `CRUSOE_ISSUER_SERVER_BASE_PATH`:
+Otherwise, it serves the following routes.
+Only `/token` is versioned, under the `CRUSOE_ISSUER_SERVER_BASE_PATH` prefix, `/api/v1` by default:
 
 | Method | Path             | Description                                                                        |
 |--------|------------------|------------------------------------------------------------------------------------|
-| `POST` | `/token`         | Mints a new registry token and returns it with the username and registry host.     |
+| `POST` | `/api/v1/token`  | Mints a new registry token and returns it with the username and registry host.     |
 | `GET`  | `/healthz`       | Liveness. Always `200` with `{"status":"up"}`.                                     |
 | `GET`  | `/readyz`        | Readiness. Checks the Crusoe API every 5 minutes, `503` after 2 failures in a row. |
 | `GET`  | `/metrics`       | Prometheus metrics, see [Metrics](#metrics).                                       |
 | `GET`  | `/debug/var`     | `expvar` output. `404` unless debug mode is enabled.                               |
 | `GET`  | `/debug/pprof/*` | `pprof` profiles. `404` unless debug mode is enabled.                              |
 
-A successful `POST /token` returns `200` with `Cache-Control: no-store`:
+A successful `POST /api/v1/token` returns `200` with `Cache-Control: no-store`:
 
 ```json
 {
@@ -116,7 +117,7 @@ Durations use Go syntax (`720m`, `45s`, `1m30s`) and must be positive.
 | `CRUSOE_ISSUER_SERVER_DEBUG`            | `bool`                                 | `false`                                 | Gin debug mode, request header logging, and the `/debug` routes.        |
 | `CRUSOE_ISSUER_SERVER_HOST`             | `string`                               | `""`                                    | Listen address. Empty listens on every interface.                       |
 | `CRUSOE_ISSUER_SERVER_PORT`             | `uint16`                               | `5001`                                  | Listen port.                                                            |
-| `CRUSOE_ISSUER_SERVER_BASE_PATH`        | `string`                               | `/api/v1`                               | Prefix for every route.                                                 |
+| `CRUSOE_ISSUER_SERVER_BASE_PATH`        | `string`                               | `/api/v1`                               | Prefix for `/token`.                                                    |
 | `CRUSOE_ISSUER_SERVER_TIMEOUT_REQUEST`  | `time.Duration`                        | `30s`                                   | Deadline per request. Also applies to the startup and readiness checks. |
 | `CRUSOE_ISSUER_SERVER_TIMEOUT_SHUTDOWN` | `time.Duration`                        | `25s`                                   | How long in-flight requests get to finish after `SIGTERM`.              |
 | `CRUSOE_ISSUER_TOKEN_TTL`               | `time.Duration`                        | `12h`                                   | Lifetime of each minted token.                                          |
@@ -386,6 +387,8 @@ for example `http://crusoe-registry-token-issuer.crusoe-system.svc:5001/api/v1/t
 | `serviceAccount.*`                         |                                                                 | Used to create and configure a dedicated `ServiceAccount` that issuer will run as.                |
 | `networkPolicy.*`                          |                                                                 | Used to create and configure a dedicated `NetworkPolicy` for limiting traffic from/to the issuer. |
 | `podDisruptionBudget.*`                    |                                                                 | Used to create and configure a dedicated `PodDisruptionBudget` for high availability.             |
+| `podMonitor.*`                             |                                                                 | Used to create and configure a `PodMonitor` for the Prometheus Operator.                          |
+| `serviceMonitor.*`                         |                                                                 | Same, as a `ServiceMonitor`. Needs `service.create`. Create only one of the two.                  |
 
 ## Contributing
 
