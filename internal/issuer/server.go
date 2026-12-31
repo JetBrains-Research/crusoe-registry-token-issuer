@@ -163,6 +163,11 @@ func Serve() error {
 		ctx.Redirect(http.StatusFound, api.BasePath())
 	})
 
+	engine.NoRoute(func(ctx *gin.Context) {
+		ctx.AbortWithStatus(http.StatusNotFound)
+		ctx.Writer.Flush() // otherwise the timeout middleware drops the status of an empty response
+	})
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
